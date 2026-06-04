@@ -1,10 +1,10 @@
-import { Router } from 'express';
+import express from 'express';
 import { TaskController } from '../controllers/TaskController';
 import multer from 'multer';
 import path from 'path';
 import fs from 'fs';
 
-const router = Router();
+const router = express.Router({ mergeParams: true });
 
 const uploadDir = path.join(process.cwd(), 'uploads');
 if (!fs.existsSync(uploadDir)) {

@@ -1,7 +1,7 @@
-import { Router } from 'express';
+import express from 'express';
 import { DashboardController } from '../controllers/DashboardController';
 
-const router = Router();
+const router = express.Router({ mergeParams: true });
 
 router.get('/stats', DashboardController.getDailyStats);
 router.get('/trends', DashboardController.getTrendData);

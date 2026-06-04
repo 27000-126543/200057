@@ -17,22 +17,18 @@ cd "$PROJECT_DIR"
 
 check_docker() {
   if ! command -v docker &> /dev/null; then
-    log_err "Docker 未安装，请先安装 Docker"
-    exit 1
+    return 1
   fi
   if ! docker info &> /dev/null; then
-    log_err "Docker 未启动，请先启动 Docker Desktop"
-    exit 1
+    return 1
   fi
-  log_ok "Docker 已就绪"
+  return 0
 }
 
 check_mongodb() {
-  if docker exec solar-weather-mongo mongosh --eval "db.runCommand('ping')" &> /dev/null; then
-    log_ok "MongoDB 已运行"
+  if docker exec solar-weather-mongo mongosh --eval "db.runCommand('ping')" --quiet &> /dev/null 2>&1; then
     return 0
   elif nc -z localhost 27017 2>/dev/null; then
-    log_ok "MongoDB 已运行 (本地)"
     return 0
   else
     return 1
@@ -40,11 +36,9 @@ check_mongodb() {
 }
 
 check_redis() {
-  if docker exec solar-weather-redis redis-cli ping &> /dev/null; then
-    log_ok "Redis 已运行"
+  if docker exec solar-weather-redis redis-cli ping &> /dev/null 2>&1; then
     return 0
   elif nc -z localhost 6379 2>/dev/null; then
-    log_ok "Redis 已运行 (本地)"
     return 0
   else
     return 1
@@ -57,16 +51,15 @@ start_infra() {
 
   log_info "等待服务就绪..."
   local retries=0
-  local max_retries=30
-  while [ $retries -lt $max_retries ]; do
+  while [ $retries -lt 30 ]; do
     local mongo_ok=false
     local redis_ok=false
 
-    if check_mongodb &> /dev/null; then mongo_ok=true; fi
-    if check_redis &> /dev/null; then redis_ok=true; fi
+    if check_mongodb; then mongo_ok=true; fi
+    if check_redis; then redis_ok=true; fi
 
     if $mongo_ok && $redis_ok; then
-      log_ok "所有基础设施服务已就绪"
+      log_ok "基础设施服务已就绪"
       return 0
     fi
 
@@ -74,9 +67,7 @@ start_infra() {
     sleep 2
   done
 
-  log_err "服务启动超时，请检查 Docker 日志"
-  docker compose logs
-  exit 1
+  return 1
 }
 
 stop_infra() {
@@ -86,55 +77,98 @@ stop_infra() {
 }
 
 check_env() {
-  local all_ok=true
+  log_info "检查运行环境..."
 
   if ! command -v node &> /dev/null; then
     log_err "Node.js 未安装"
-    all_ok=false
-  else
-    log_ok "Node.js $(node -v)"
+    return 1
   fi
+  log_ok "Node.js $(node -v)"
 
   if ! command -v npm &> /dev/null; then
     log_err "npm 未安装"
-    all_ok=false
-  else
-    log_ok "npm $(npm -v)"
+    return 1
+  fi
+  log_ok "npm $(npm -v)"
+
+  if ! check_docker; then
+    log_warn "Docker 未运行或未安装"
+    log_warn "将尝试使用本地 MongoDB/Redis"
   fi
 
-  check_docker
-
   if check_mongodb; then
-    :
+    log_ok "MongoDB 已运行 (localhost:27017)"
   else
-    log_warn "MongoDB 未运行，尝试启动..."
-    start_infra
+    log_err "MongoDB 未运行 (localhost:27017)"
+    if check_docker; then
+      log_warn "尝试通过 Docker Compose 启动..."
+      if start_infra; then
+        check_mongodb && log_ok "MongoDB 已启动"
+      else
+        log_err "MongoDB 启动失败"
+        return 1
+      fi
+    else
+      return 1
+    fi
   fi
 
   if check_redis; then
-    :
+    log_ok "Redis 已运行 (localhost:6379)"
   else
-    log_warn "Redis 未运行，尝试启动..."
-    start_infra
+    log_warn "Redis 未运行 (localhost:6379)"
+    if check_docker; then
+      log_warn "尝试通过 Docker Compose 启动..."
+      if start_infra; then
+        check_redis && log_ok "Redis 已启动"
+      fi
+    fi
   fi
 
   if [ ! -d "node_modules" ]; then
     log_info "安装项目依赖..."
     npm install
-    log_ok "依赖安装完成"
+    log_ok "项目依赖安装完成"
+  else
+    log_ok "项目依赖已安装"
   fi
 
-  if $all_ok; then
-    log_ok "环境检查通过"
-  else
-    log_err "环境检查未通过，请修复上述问题"
-    exit 1
-  fi
+  log_ok "环境检查通过"
+  return 0
 }
 
 start_app() {
-  check_env
+  echo ""
+  echo "========================================="
+  echo "  太阳活动与空间天气平台 - 启动检查"
+  echo "========================================="
+  echo ""
+
+  if ! check_env; then
+    echo ""
+    echo "╔════════════════════════════════════════════════════════════╗"
+    echo "║  ${RED}❌ 环境检查失败${NC}，无法启动服务                         ║"
+    echo "║                                                           ║"
+    echo "║  请检查：                                                 ║"
+    echo "║  1. Docker Desktop 是否已启动                             ║"
+    echo "║  2. 手动运行: docker compose up -d                       ║"
+    echo "║  3. 或手动启动本机 MongoDB 和 Redis                      ║"
+    echo "║                                                           ║"
+    echo "║  单独检查环境: bash check-env.sh                         ║"
+    echo "╚════════════════════════════════════════════════════════════╝"
+    echo ""
+    exit 1
+  fi
+
+  echo ""
   log_info "启动开发服务器..."
+  echo ""
+  echo "  后端: http://localhost:3001"
+  echo "  前端: http://localhost:5173"
+  echo ""
+  echo "  按 Ctrl+C 停止服务"
+  echo ""
+
   npm run dev
 }
 

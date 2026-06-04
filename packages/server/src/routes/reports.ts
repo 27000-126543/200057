@@ -1,7 +1,7 @@
-import { Router } from 'express';
+import express from 'express';
 import { ReportController } from '../controllers/ReportController';
 
-const router = Router();
+const router = express.Router({ mergeParams: true });
 
 router.get('/export/magnetic-field', ReportController.exportMagneticFieldData);
 router.get('/export/alerts', ReportController.exportAlertHistory);

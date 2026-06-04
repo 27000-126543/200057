@@ -1,7 +1,7 @@
-import { Router } from 'express';
+import express from 'express';
 import { AlertController } from '../controllers/AlertController';
 
-const router = Router();
+const router = express.Router({ mergeParams: true });
 
 router.get('/active', AlertController.getActiveAlerts);
 router.get('/history', AlertController.getAlertHistory);
