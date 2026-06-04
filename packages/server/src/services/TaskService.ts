@@ -124,7 +124,7 @@ export class TaskService {
       let task = await SimulationTask.findById(taskId);
       if (!task) return;
 
-      const engine = new SimulationEngine(taskId, task.totalIterations);
+      const engine = new SimulationEngine(taskId, task.totalIterations, task.freeEnergyThreshold);
       activeSimulations.set(taskId, engine);
 
       const validationResult = await engine.validateData();

@@ -5,7 +5,7 @@ import cors from 'cors';
 import helmet from 'helmet';
 import morgan from 'morgan';
 import dotenv from 'dotenv';
-import { connectDatabase } from './config/database';
+import { connectDatabase, checkRedisConnection } from './config/database';
 
 import taskRoutes from './routes/tasks';
 import alertRoutes from './routes/alerts';
@@ -71,7 +71,9 @@ const PORT = process.env.PORT || 3001;
 
 const startServer = async () => {
   try {
+    console.log('🔍 检查环境...');
     await connectDatabase();
+    await checkRedisConnection();
     
     server.listen(PORT, () => {
       console.log(`

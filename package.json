@@ -14,6 +14,9 @@
     "build:server": "cd packages/server && npm run build",
     "build:client": "cd packages/client && npm run build",
     "start": "cd packages/server && npm start",
+    "check": "bash check-env.sh",
+    "infra": "docker compose up -d",
+    "infra:down": "docker compose down",
     "lint": "npm run lint:server && npm run lint:client",
     "lint:server": "cd packages/server && npm run lint",
     "lint:client": "cd packages/client && npm run lint"
