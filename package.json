@@ -1,0 +1,27 @@
+{
+  "name": "solar-weather-platform",
+  "version": "1.0.0",
+  "description": "太阳活动与空间天气实时模拟与预警平台",
+  "private": true,
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "concurrently \"npm run dev:server\" \"npm run dev:client\"",
+    "dev:server": "cd packages/server && npm run dev",
+    "dev:client": "cd packages/client && npm run dev",
+    "build": "npm run build:server && npm run build:client",
+    "build:server": "cd packages/server && npm run build",
+    "build:client": "cd packages/client && npm run build",
+    "start": "cd packages/server && npm start",
+    "lint": "npm run lint:server && npm run lint:client",
+    "lint:server": "cd packages/server && npm run lint",
+    "lint:client": "cd packages/client && npm run lint"
+  },
+  "keywords": ["solar", "space-weather", "simulation", "alert"],
+  "author": "Solar Weather Team",
+  "license": "MIT",
+  "devDependencies": {
+    "concurrently": "^8.2.2"
+  }
+}
